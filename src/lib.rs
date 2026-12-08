@@ -163,6 +163,42 @@ pub mod menu {
     pub use muda::*;
 }
 pub use muda::dpi;
+
+// Koushi patch on 0.27.0. Upstream (tauri-apps/tray-icon#417) puts this token on
+// `TrayIconEvent::Click` instead, but Tauri 2.13 destructures `Click` without
+// `..`, so this branch records the token beside the event.
+static ACTIVATION_TOKEN: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+#[cfg(all(
+    feature = "ksni",
+    any(
+        target_os = "linux",
+        target_os = "dragonfly",
+        target_os = "freebsd",
+        target_os = "netbsd",
+        target_os = "openbsd"
+    )
+))]
+fn set_activation_token(token: Option<String>) {
+    *ACTIVATION_TOKEN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = token;
+}
+
+/// Takes the [XDG activation token] of the latest tray click.
+///
+/// With the KSNI backend each click replaces it, before the click is sent, with
+/// the token the StatusNotifier host provided for that click, or `None`. Take
+/// it while handling the click and hand it to the toolkit before presenting
+/// the window. Always `None` on other platforms and backends.
+///
+/// [XDG activation token]: https://wayland.app/protocols/xdg-activation-v1
+pub fn take_activation_token() -> Option<String> {
+    ACTIVATION_TOKEN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take()
+}
 pub use muda::NativeIcon;
 
 static COUNTER: Counter = Counter::new();

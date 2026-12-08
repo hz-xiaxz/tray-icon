@@ -184,6 +184,9 @@ impl StatusNotifierTray {
     }
 
     fn emit_click(&self, x: i32, y: i32, button: MouseButton) {
+        // ksni reports the token only while it dispatches this event, so
+        // record it before the click leaves this thread.
+        crate::set_activation_token(ksni::current_xdg_activation_token());
         TrayIconEvent::send(TrayIconEvent::Click {
             id: self.id.clone(),
             position: crate::dpi::PhysicalPosition::new(x as f64, y as f64),
